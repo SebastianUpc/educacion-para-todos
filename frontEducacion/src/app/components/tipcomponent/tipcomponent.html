@@ -1,0 +1,31 @@
+<aside class="tip" aria-live="polite" aria-label="Tip académico">
+  <header>
+    <mat-icon class="foco">lightbulb</mat-icon>
+    <span class="titulo">Tip académico</span>
+    @if (generadoConIa()) {
+      <span class="etiqueta" title="Generado con inteligencia artificial (Groq)">
+        <mat-icon>auto_awesome</mat-icon> IA
+      </span>
+    }
+  </header>
+
+  @if (cargando()) {
+    <p class="texto cargando">Cargando un consejo para ti…</p>
+  } @else {
+    @for (tip of [tipActual()]; track tip) {
+      <p class="texto">{{ tip }}</p>
+    }
+
+    @if (tips().length > 1) {
+      <footer>
+        <button mat-icon-button (click)="anterior()" aria-label="Tip anterior">
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <span class="contador">{{ indice() + 1 }} / {{ tips().length }}</span>
+        <button mat-icon-button (click)="siguiente()" aria-label="Siguiente tip">
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </footer>
+    }
+  }
+</aside>

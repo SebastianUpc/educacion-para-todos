@@ -1,0 +1,80 @@
+.tip {
+  background: #ffffff;
+  border-left: 5px solid #f0a202;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  padding: 16px 18px 10px;
+  font-family: Arial, sans-serif;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.foco {
+  color: #f0a202;
+}
+
+.titulo {
+  font-weight: bold;
+  color: #1a4f8a;
+  font-size: 15px;
+}
+
+.etiqueta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: bold;
+  color: #1a4f8a;
+  background: #e8f0fa;
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+
+.etiqueta mat-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.texto {
+  color: #333333;
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 68px;
+  margin: 0;
+  animation: aparecer 0.6s ease;
+}
+
+.cargando {
+  color: #888888;
+  font-style: italic;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #5a6b7d;
+  font-size: 12px;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

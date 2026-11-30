@@ -1,10 +1,14 @@
-﻿# Copie este archivo como "local.properties" (misma carpeta que pom.xml).
+# Copie este archivo como "local.properties" (misma carpeta que pom.xml).
 # local.properties esta en .gitignore: su API key nunca se sube al repositorio.
 
 # ---- IA: Gemini (HU-105) ----
 # Consiga la key gratis en https://aistudio.google.com/apikey
 GEMINI_API_KEY=
 # GEMINI_MODEL=gemini-3.6-flash
+
+# ---- IA: Groq, tips academicos del home ----
+# Consiga la key gratis en https://console.groq.com/keys
+GROQ_API_KEY=
 
 # ---- Base de datos PostgreSQL local ----
 DB_URL=jdbc:postgresql://localhost/educacion_para_todos

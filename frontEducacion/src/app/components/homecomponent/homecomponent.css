@@ -1,6 +1,21 @@
+/* Portada al centro y el tip academico al costado */
+.inicio {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding: 0 16px;
+}
+
+.lateral {
+  width: 320px;
+  max-width: 100%;
+}
+
 .portada {
   text-align: center;
-  margin: 6% auto;
+  margin: 6% 0;
   max-width: 640px;
   padding: 30px;
   font-family: Arial, sans-serif;
