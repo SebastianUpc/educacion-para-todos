@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TemaDTO } from '../models/TemaDTO';
 import { TemaInsertDTO } from '../models/TemaInsertDTO';
+import { ResumenTemaDTO } from '../models/ResumenTemaDTO';
 
 @Injectable({
   providedIn: 'root',
@@ -36,5 +37,10 @@ export class Temaservice {
   // Eliminar
   deleteTema(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiURL}/${id}`);
+  }
+
+  // Tercera API: resumen del tema desde Wikipedia (el backend hace la consulta)
+  getResumen(id: number): Observable<ResumenTemaDTO> {
+    return this.http.get<ResumenTemaDTO>(`${this.apiURL}/${id}/resumen`);
   }
 }
