@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.upc.educacionparatodos.dtos.DashboardDTO;
 import pe.edu.upc.educacionparatodos.dtos.EstudianteRendimientoDTO;
+import pe.edu.upc.educacionparatodos.dtos.GraficoItemDTO;
 import pe.edu.upc.educacionparatodos.dtos.RendimientoTemaDTO;
 import pe.edu.upc.educacionparatodos.entities.Usuario;
 import pe.edu.upc.educacionparatodos.repositories.IDetalleEvaluacionRepository;
@@ -14,11 +15,15 @@ import pe.edu.upc.educacionparatodos.servicesinterfaces.IDashboardService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 // HU-106. Indicadores elegidos (T01):
 //  - Promedio academico: % de respuestas correctas llevado a escala vigesimal (0-20).
@@ -59,6 +64,11 @@ public class DashboardServiceImplement implements IDashboardService {
         dto.setTotalEstudiantes(estudiantes.size());
         dto.setRendimientoPorTema(List.of());
         dto.setEstudiantesConDificultades(List.of());
+        dto.setEvaluacionesPorEstado(List.of());
+        dto.setEvaluacionesPorMes(List.of());
+        dto.setEstudiantesPorAula(List.of());
+        dto.setProgresoPorTema(List.of());
+        dto.setEvaluacionesPorEstudiante(List.of());
 
         // Con una lista vacia el "in :ids" no es valido en todas las bases de datos
         if (estudiantes.isEmpty()) {
@@ -158,8 +168,74 @@ public class DashboardServiceImplement implements IDashboardService {
                 Comparator.nullsLast(Comparator.naturalOrder())));
         dto.setEstudiantesConDificultades(conDificultades);
 
+        armarGraficos(dto, estudiantes, ids);
+
         dto.setHayDatos(totalRespuestas > 0 || dto.getProgresoPromedio() != null || dto.getTotalEvaluaciones() > 0);
         return dto;
+    }
+
+    private static final int MESES_GRAFICO = 6;
+    private static final int TOP_ESTUDIANTES = 8;
+    private static final String[] MESES = {"Ene", "Feb", "Mar", "Abr", "May", "Jun",
+            "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"};
+
+    private void armarGraficos(DashboardDTO dto, List<Usuario> estudiantes, List<Long> ids) {
+        // Evaluaciones por estado
+        List<GraficoItemDTO> porEstado = new ArrayList<>();
+        for (Object[] fila : evaluacionRepository.contarPorEstado(ids)) {
+            String estado = fila[0] == null ? "SIN ESTADO" : fila[0].toString().replace('_', ' ');
+            porEstado.add(new GraficoItemDTO(estado, (double) numero(fila[1])));
+        }
+        dto.setEvaluacionesPorEstado(porEstado);
+
+        // Evaluaciones iniciadas en los ultimos meses (incluye meses en cero)
+        YearMonth actual = YearMonth.now();
+        YearMonth primero = actual.minusMonths(MESES_GRAFICO - 1);
+        Map<YearMonth, Long> porMes = new LinkedHashMap<>();
+        for (int i = 0; i < MESES_GRAFICO; i++) {
+            porMes.put(primero.plusMonths(i), 0L);
+        }
+        for (LocalDateTime fecha : evaluacionRepository.fechasInicioDesde(ids, primero.atDay(1).atStartOfDay())) {
+            if (fecha != null) {
+                porMes.computeIfPresent(YearMonth.from(fecha), (k, v) -> v + 1);
+            }
+        }
+        List<GraficoItemDTO> meses = new ArrayList<>();
+        porMes.forEach((mes, total) -> meses.add(new GraficoItemDTO(
+                MESES[mes.getMonthValue() - 1] + " " + mes.getYear(), (double) total)));
+        dto.setEvaluacionesPorMes(meses);
+
+        // Estudiantes por aula
+        Map<String, Long> porAula = new TreeMap<>();
+        for (Usuario e : estudiantes) {
+            String aula = e.getAula() != null
+                    ? e.getAula().getGrado() + " " + e.getAula().getSeccion() : "Sin aula";
+            porAula.merge(aula, 1L, Long::sum);
+        }
+        List<GraficoItemDTO> aulas = new ArrayList<>();
+        porAula.forEach((aula, total) -> aulas.add(new GraficoItemDTO(aula, (double) total)));
+        dto.setEstudiantesPorAula(aulas);
+
+        // Avance promedio por tema
+        List<GraficoItemDTO> progresoTema = new ArrayList<>();
+        for (Object[] fila : progresoRepository.promedioAvancePorTema(ids)) {
+            progresoTema.add(new GraficoItemDTO((String) fila[0], redondear(fila[1])));
+        }
+        dto.setProgresoPorTema(progresoTema);
+
+        // Estudiantes con mas evaluaciones
+        Map<Long, String> nombres = new HashMap<>();
+        for (Usuario e : estudiantes) {
+            nombres.put(e.getId(), e.getNombre() + " " + e.getApellido());
+        }
+        List<GraficoItemDTO> porEstudiante = new ArrayList<>();
+        for (Object[] fila : evaluacionRepository.contarPorEstudiante(ids)) {
+            if (porEstudiante.size() >= TOP_ESTUDIANTES) {
+                break;
+            }
+            porEstudiante.add(new GraficoItemDTO(nombres.get((Long) fila[0]), (double) numero(fila[1])));
+        }
+        dto.setEvaluacionesPorEstudiante(porEstudiante);
     }
 
     private String describirAlcance(Usuario actual) {

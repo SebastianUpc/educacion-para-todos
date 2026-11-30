@@ -34,7 +34,58 @@ public class DashboardDTO {
 
     private List<EstudianteRendimientoDTO> estudiantesConDificultades;
 
+    // Graficos del dashboard
+    private List<GraficoItemDTO> evaluacionesPorEstado;
+
+    private List<GraficoItemDTO> evaluacionesPorMes;
+
+    private List<GraficoItemDTO> estudiantesPorAula;
+
+    private List<GraficoItemDTO> progresoPorTema;
+
+    private List<GraficoItemDTO> evaluacionesPorEstudiante;
+
     public DashboardDTO() {
+    }
+
+    public List<GraficoItemDTO> getEvaluacionesPorEstado() {
+        return evaluacionesPorEstado;
+    }
+
+    public void setEvaluacionesPorEstado(List<GraficoItemDTO> evaluacionesPorEstado) {
+        this.evaluacionesPorEstado = evaluacionesPorEstado;
+    }
+
+    public List<GraficoItemDTO> getEvaluacionesPorMes() {
+        return evaluacionesPorMes;
+    }
+
+    public void setEvaluacionesPorMes(List<GraficoItemDTO> evaluacionesPorMes) {
+        this.evaluacionesPorMes = evaluacionesPorMes;
+    }
+
+    public List<GraficoItemDTO> getEstudiantesPorAula() {
+        return estudiantesPorAula;
+    }
+
+    public void setEstudiantesPorAula(List<GraficoItemDTO> estudiantesPorAula) {
+        this.estudiantesPorAula = estudiantesPorAula;
+    }
+
+    public List<GraficoItemDTO> getProgresoPorTema() {
+        return progresoPorTema;
+    }
+
+    public void setProgresoPorTema(List<GraficoItemDTO> progresoPorTema) {
+        this.progresoPorTema = progresoPorTema;
+    }
+
+    public List<GraficoItemDTO> getEvaluacionesPorEstudiante() {
+        return evaluacionesPorEstudiante;
+    }
+
+    public void setEvaluacionesPorEstudiante(List<GraficoItemDTO> evaluacionesPorEstudiante) {
+        this.evaluacionesPorEstudiante = evaluacionesPorEstudiante;
     }
 
     public String getAlcance() {

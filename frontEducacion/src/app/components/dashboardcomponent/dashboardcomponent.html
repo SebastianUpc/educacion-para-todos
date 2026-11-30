@@ -73,6 +73,62 @@
       </mat-card>
     </section>
 
+    @if (dashboard.totalEstudiantes > 0) {
+      <section class="graficos">
+        <mat-card class="panel">
+          <h3>Evaluaciones por estado</h3>
+          <p class="criterio">Distribución de las {{ dashboard.totalEvaluaciones }} evaluaciones registradas.</p>
+          @if (dashboard.evaluacionesPorEstado.length > 0) {
+            <div class="grafico">
+              <canvas baseChart type="doughnut" [data]="estadoData" [options]="estadoOptions"></canvas>
+            </div>
+          } @else {
+            <p class="vacio-panel">Aún no hay evaluaciones registradas.</p>
+          }
+        </mat-card>
+
+        <mat-card class="panel">
+          <h3>Evaluaciones por mes</h3>
+          <p class="criterio">Evaluaciones iniciadas en los últimos 6 meses.</p>
+          <div class="grafico">
+            <canvas baseChart type="line" [data]="mesData" [options]="mesOptions"></canvas>
+          </div>
+        </mat-card>
+
+        <mat-card class="panel">
+          <h3>Estudiantes por aula</h3>
+          <p class="criterio">Cantidad de estudiantes en cada grado y sección.</p>
+          <div class="grafico">
+            <canvas baseChart type="bar" [data]="aulaData" [options]="aulaOptions"></canvas>
+          </div>
+        </mat-card>
+
+        <mat-card class="panel">
+          <h3>Avance promedio por tema</h3>
+          <p class="criterio">Porcentaje de avance registrado en progresos.</p>
+          @if (dashboard.progresoPorTema.length > 0) {
+            <div class="grafico">
+              <canvas baseChart type="bar" [data]="progresoData" [options]="progresoOptions"></canvas>
+            </div>
+          } @else {
+            <p class="vacio-panel">Todavía no hay progreso registrado por tema.</p>
+          }
+        </mat-card>
+
+        <mat-card class="panel ancho">
+          <h3>Estudiantes con más evaluaciones</h3>
+          <p class="criterio">Los 8 estudiantes que más evaluaciones han rendido.</p>
+          @if (dashboard.evaluacionesPorEstudiante.length > 0) {
+            <div class="grafico">
+              <canvas baseChart type="bar" [data]="estudianteData" [options]="estudianteOptions"></canvas>
+            </div>
+          } @else {
+            <p class="vacio-panel">Aún no hay evaluaciones registradas.</p>
+          }
+        </mat-card>
+      </section>
+    }
+
     @if (!dashboard.hayDatos) {
       <div class="alerta info" role="status">
         <mat-icon>info</mat-icon>

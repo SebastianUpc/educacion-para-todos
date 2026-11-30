@@ -61,7 +61,8 @@ class EjercicioIaServiceImplementTest {
         detalleRepository = mock(IDetalleEvaluacionRepository.class);
 
         service = new EjercicioIaServiceImplement(gemini, alcance, temaService, ejercicioService,
-                progresoRepository, detalleRepository);
+                progresoRepository, detalleRepository,
+                mock(org.springframework.transaction.PlatformTransactionManager.class));
 
         Aula aula = new Aula();
         aula.setGrado("5to");
