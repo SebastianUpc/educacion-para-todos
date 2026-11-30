@@ -140,6 +140,23 @@ h2 {
   color: #e08a00;
 }
 
+/* --- Graficos generales */
+.graficos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.graficos .panel.ancho {
+  grid-column: 1 / -1;
+}
+
+.graficos .grafico {
+  height: 260px;
+  margin: 8px 0 0;
+}
+
 /* --- Paneles */
 .paneles {
   display: grid;
@@ -250,7 +267,8 @@ td.izq {
   .tarjetas {
     grid-template-columns: repeat(2, 1fr);
   }
-  .paneles {
+  .paneles,
+  .graficos {
     grid-template-columns: 1fr;
   }
 }
