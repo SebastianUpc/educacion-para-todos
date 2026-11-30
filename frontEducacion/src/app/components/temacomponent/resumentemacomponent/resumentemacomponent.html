@@ -1,0 +1,25 @@
+@if (cargando()) {
+  <div class="resumen cargando">
+    <mat-spinner diameter="20"></mat-spinner>
+    <span>Buscando el tema en Wikipedia…</span>
+  </div>
+} @else if (resumen(); as r) {
+  @if (r.encontrado) {
+    <section class="resumen" aria-label="Resumen del tema">
+      @if (r.imagen) {
+        <img [src]="r.imagen" [alt]="r.titulo" loading="lazy" />
+      }
+      <div class="contenido">
+        <h4><mat-icon>menu_book</mat-icon> ¿Qué es {{ r.titulo }}?</h4>
+        <p>{{ r.resumen }}</p>
+        <a [href]="r.url" target="_blank" rel="noopener noreferrer">
+          Fuente: Wikipedia · Leer más <mat-icon>open_in_new</mat-icon>
+        </a>
+      </div>
+    </section>
+  } @else {
+    <p class="aviso">No se encontró un artículo de Wikipedia para «{{ r.tema }}».</p>
+  }
+} @else if (error()) {
+  <p class="aviso">No se pudo consultar Wikipedia en este momento.</p>
+}

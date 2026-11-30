@@ -15,6 +15,7 @@ import { EjercicioIaRequestDTO } from '../../../models/EjercicioIaRequestDTO';
 import { EjercicioIaResponseDTO } from '../../../models/EjercicioIaResponseDTO';
 import { Ejercicioiaservice } from '../../../services/ejercicioiaservice';
 import { Temaservice } from '../../../services/temaservice';
+import { Resumentemacomponent } from '../../temacomponent/resumentemacomponent/resumentemacomponent';
 
 // Ejercicio propuesto por la IA, preparado para mostrarlo en pantalla
 interface Propuesta {
@@ -29,6 +30,7 @@ interface Propuesta {
 @Component({
   selector: 'app-ejiacomponent',
   imports: [
+    Resumentemacomponent,
     FormsModule,
     ReactiveFormsModule,
     RouterLink,

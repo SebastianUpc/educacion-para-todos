@@ -27,6 +27,9 @@
       <mat-error>El tema es obligatorio</mat-error>
     </mat-form-field>
 
+    <!-- Tercera API: resumen del tema desde Wikipedia -->
+    <app-resumentemacomponent [idTema]="formIa.get('idTema')?.value"></app-resumentemacomponent>
+
     <div class="fila">
       <mat-form-field appearance="outline">
         <mat-label>Cantidad</mat-label>
