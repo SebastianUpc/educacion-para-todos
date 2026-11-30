@@ -13,7 +13,8 @@
           </button>
         }
 
-        @if (!esEstudiante) {
+        <!-- Colegios y Aulas: solo ADMIN y DOCENTE (estudiante y apoderado no los necesitan) -->
+        @if (gestiona) {
           <button mat-button [matMenuTriggerFor]="menuColegio" [class.activo]="seccionActiva('/colegio')">Colegios</button>
           <mat-menu #menuColegio="matMenu">
             <button mat-menu-item routerLink="/colegio/listar">Listar</button>

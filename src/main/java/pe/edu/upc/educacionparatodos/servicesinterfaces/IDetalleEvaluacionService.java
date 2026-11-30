@@ -14,4 +14,6 @@ public interface IDetalleEvaluacionService {
     Optional<DetalleEvaluacion> listId(Long id);
 
     void delete(Long id);
+
+    boolean yaRespondido(Long evaluacionId, Long ejercicioId);
 }

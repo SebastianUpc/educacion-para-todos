@@ -53,15 +53,15 @@ class AutorizacionEndpointsTest {
                 caso(RolController.class, "actualizar", "ADMIN"),
                 caso(RolController.class, "eliminar", "ADMIN"),
 
-                // --- Colegios: la escritura es solo de ADMIN; ESTUDIANTE no ve colegios
-                caso(ColegioController.class, "listar", "ADMIN", "DOCENTE", "APODERADO"),
+                // --- Colegios: la escritura es solo de ADMIN; ESTUDIANTE y APODERADO no los necesitan
+                caso(ColegioController.class, "listar", "ADMIN", "DOCENTE"),
                 caso(ColegioController.class, "registrar", "ADMIN"),
                 caso(ColegioController.class, "actualizar", "ADMIN"),
                 caso(ColegioController.class, "eliminar", "ADMIN"),
                 caso(ColegioController.class, "contarPorDistrito", "ADMIN"),
 
-                // --- Aulas: DOCENTE puede crear y editar, pero no eliminar; ESTUDIANTE no ve aulas
-                caso(AulaController.class, "listar", "ADMIN", "DOCENTE", "APODERADO"),
+                // --- Aulas: DOCENTE puede crear y editar, pero no eliminar; ESTUDIANTE y APODERADO no ven aulas
+                caso(AulaController.class, "listar", "ADMIN", "DOCENTE"),
                 caso(AulaController.class, "registrar", "ADMIN", "DOCENTE"),
                 caso(AulaController.class, "actualizar", "ADMIN", "DOCENTE"),
                 caso(AulaController.class, "eliminar", "ADMIN"),
@@ -100,9 +100,10 @@ class AutorizacionEndpointsTest {
                 caso(EjercicioIaController.class, "guardar", "ADMIN", "DOCENTE"),
                 caso(DashboardController.class, "obtener", "ADMIN", "DOCENTE"),
 
-                // --- Consulta por id: abierta a cualquier perfil autenticado (salvo colegios y aulas)
-                caso(ColegioController.class, "buscarId", "ADMIN", "DOCENTE", "APODERADO"),
-                caso(AulaController.class, "buscarId", "ADMIN", "DOCENTE", "APODERADO"),
+                // --- Consulta por id: abierta a cualquier perfil autenticado (salvo colegios y aulas).
+                // Ademas, el controlador filtra por alcance: cada perfil solo ve a sus estudiantes.
+                caso(ColegioController.class, "buscarId", "ADMIN", "DOCENTE"),
+                caso(AulaController.class, "buscarId", "ADMIN", "DOCENTE"),
                 caso(TemaController.class, "buscarId", "ADMIN", "DOCENTE", "ESTUDIANTE", "APODERADO"),
                 caso(EjercicioController.class, "buscarId", "ADMIN", "DOCENTE", "ESTUDIANTE", "APODERADO"),
                 caso(UsuarioController.class, "buscarId", "ADMIN", "DOCENTE", "ESTUDIANTE", "APODERADO"),

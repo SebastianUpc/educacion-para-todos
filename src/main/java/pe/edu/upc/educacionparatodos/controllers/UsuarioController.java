@@ -18,6 +18,7 @@ import pe.edu.upc.educacionparatodos.exceptions.ResourceNotFoundException;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IAulaService;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IRolService;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IUsuarioService;
+import pe.edu.upc.educacionparatodos.servicesinterfaces.IAlcanceAcademicoService;
 
 import java.net.URI;
 import java.util.List;
@@ -35,23 +36,27 @@ public class UsuarioController {
     private final IAulaService aS;
     private final ModelMapper modelMapper;
     private final PasswordEncoder passwordEncoder;
+    private final IAlcanceAcademicoService alcance;
 
     public UsuarioController(IUsuarioService uS, IRolService rS, IAulaService aS,
-                             ModelMapper modelMapper, PasswordEncoder passwordEncoder) {
+                             ModelMapper modelMapper, PasswordEncoder passwordEncoder,
+                             IAlcanceAcademicoService alcance) {
         this.uS = uS;
         this.rS = rS;
         this.aS = aS;
         this.modelMapper = modelMapper;
         this.passwordEncoder = passwordEncoder;
+        this.alcance = alcance;
     }
 
-    // DOCENTE ya no gestiona usuarios (registrar, editar, buscar y reportes son
-    // solo de ADMIN), pero sigue necesitando el listado: alimenta el desplegable de
-    // estudiante en Evaluaciones y en Ejercicios con IA. Sin esto esas pantallas dan 403.
+    // DOCENTE no gestiona usuarios (registrar, editar, buscar y reportes son solo
+    // de ADMIN), pero necesita el listado para el desplegable de estudiante en
+    // Evaluaciones. Por eso a un DOCENTE solo se le devuelven los estudiantes de su aula.
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','DOCENTE')")
     public ResponseEntity<List<UsuarioDTO>> listar() {
-        List<UsuarioDTO> lista = uS.list()
+        List<Usuario> usuarios = alcance.esAdmin() ? uS.list() : alcance.estudiantesVisibles();
+        List<UsuarioDTO> lista = usuarios
                 .stream()
                 .filter(u -> !ESTADO_INACTIVO.equals(u.getEstado()))
                 .map(this::convertirADTO)
@@ -67,6 +72,13 @@ public class UsuarioController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe un usuario con el id: " + id
                 ));
+
+        // Cada perfil ve su propio usuario; ademas DOCENTE ve a los estudiantes de su
+        // aula y APODERADO a sus hijos. ADMIN ve a todos.
+        boolean esElMismo = usuario.getId().equals(alcance.usuarioActual().getId());
+        if (!esElMismo) {
+            alcance.validarPuedeVerEstudiante(usuario.getId());
+        }
 
         return ResponseEntity.ok(convertirADTO(usuario));
     }
