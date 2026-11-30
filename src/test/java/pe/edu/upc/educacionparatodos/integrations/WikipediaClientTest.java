@@ -50,4 +50,14 @@ class WikipediaClientTest {
         assertThat(resumen.length()).isLessThanOrEqualTo(700);
         assertThat(resumen).endsWith(".");
     }
+
+    @Test
+    @DisplayName("Lee los titulos que devuelve el buscador de Wikipedia")
+    void leeLosTitulosDeLaBusqueda() {
+        String json = """
+                {"pages":[{"id":1,"title":"Cuerpo humano"},{"id":2,"title":""},{"id":3,"title":"Anatomía humana"}]}
+                """;
+
+        assertThat(cliente.leerTitulos(json)).containsExactly("Cuerpo humano", "Anatomía humana");
+    }
 }
