@@ -3,7 +3,9 @@ package pe.edu.upc.educacionparatodos.servicesimplements;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.upc.educacionparatodos.dtos.EjercicioIaRequestDTO;
 import pe.edu.upc.educacionparatodos.dtos.EjercicioIaResponseDTO;
 import pe.edu.upc.educacionparatodos.dtos.EjercicioInsertDTO;
@@ -64,13 +66,17 @@ public class EjercicioIaServiceImplement implements IEjercicioIaService {
     private final IProgresoRepository progresoRepository;
     private final IDetalleEvaluacionRepository detalleRepository;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final TransactionTemplate soloLectura;
 
     public EjercicioIaServiceImplement(GeminiClient geminiClient,
                                        IAlcanceAcademicoService alcanceService,
                                        ITemaService temaService,
                                        IEjercicioService ejercicioService,
                                        IProgresoRepository progresoRepository,
-                                       IDetalleEvaluacionRepository detalleRepository) {
+                                       IDetalleEvaluacionRepository detalleRepository,
+                                       PlatformTransactionManager transactionManager) {
+        this.soloLectura = new TransactionTemplate(transactionManager);
+        this.soloLectura.setReadOnly(true);
         this.geminiClient = geminiClient;
         this.alcanceService = alcanceService;
         this.temaService = temaService;
@@ -81,34 +87,38 @@ public class EjercicioIaServiceImplement implements IEjercicioIaService {
 
     // Sin @Transactional a proposito: la llamada a la IA puede tardar varios
     // segundos y no debe mantener ocupada una conexion de la base de datos.
+    // Las lecturas si van en una transaccion corta de solo lectura: PostgreSQL
+    // solo deja leer los campos @Lob (enunciado, respuesta) dentro de una
+    // transaccion ("Unable to access lob stream").
     @Override
     public EjercicioIaResponseDTO generar(EjercicioIaRequestDTO request) {
-        Usuario estudiante = alcanceService.validarEstudianteVisible(request.getIdEstudiante());
-        Tema tema = temaService.findById(request.getIdTema());
+        String[] prompt = new String[1];
+        EjercicioIaResponseDTO dto = soloLectura.execute(status -> {
+            Usuario estudiante = alcanceService.validarEstudianteVisible(request.getIdEstudiante());
+            Tema tema = temaService.findById(request.getIdTema());
 
-        // T06: se consulta lo que la plataforma sabe del estudiante en este tema
-        Optional<Progreso> progreso = progresoRepository
-                .findFirstByEstudianteIdAndTemaIdOrderByUpdatedAtDesc(estudiante.getId(), tema.getId());
-        long[] aciertos = aciertosEnTema(estudiante.getId(), tema.getId());
-        List<DetalleEvaluacion> errores = detalleRepository.erroresRecientes(
-                estudiante.getId(), tema.getId(), PageRequest.of(0, MAX_ERRORES_EN_PROMPT));
+            // T06: se consulta lo que la plataforma sabe del estudiante en este tema
+            Optional<Progreso> progreso = progresoRepository
+                    .findFirstByEstudianteIdAndTemaIdOrderByUpdatedAtDesc(estudiante.getId(), tema.getId());
+            long[] aciertos = aciertosEnTema(estudiante.getId(), tema.getId());
+            List<DetalleEvaluacion> errores = detalleRepository.erroresRecientes(
+                    estudiante.getId(), tema.getId(), PageRequest.of(0, MAX_ERRORES_EN_PROMPT));
 
-        int nivel = decidirNivel(request.getNivelDificultad(), progreso, aciertos);
-        List<String> contexto = armarContexto(estudiante, progreso, aciertos, errores, request.getNecesidades());
+            EjercicioIaResponseDTO parcial = new EjercicioIaResponseDTO();
+            parcial.setIdEstudiante(estudiante.getId());
+            parcial.setNombreEstudiante(estudiante.getNombre() + " " + estudiante.getApellido());
+            parcial.setIdTema(tema.getId());
+            parcial.setNombreTema(tema.getNombre());
+            parcial.setNivelAplicado(decidirNivel(request.getNivelDificultad(), progreso, aciertos));
+            parcial.setContextoUsado(armarContexto(estudiante, progreso, aciertos, errores, request.getNecesidades()));
+            prompt[0] = armarPrompt(tema, parcial.getNivelAplicado(), request.getCantidad(), parcial.getContextoUsado());
+            return parcial;
+        });
 
-        String prompt = armarPrompt(tema, nivel, request.getCantidad(), contexto);
-        String respuestaIa = geminiClient.generarJson(INSTRUCCIONES_SISTEMA, prompt);
+        // Fuera de la transaccion: la conexion ya se libero mientras se espera a la IA
+        String respuestaIa = geminiClient.generarJson(INSTRUCCIONES_SISTEMA, prompt[0]);
 
-        List<EjercicioInsertDTO> ejercicios = convertirRespuesta(respuestaIa, tema.getId(), nivel, request.getCantidad());
-
-        EjercicioIaResponseDTO dto = new EjercicioIaResponseDTO();
-        dto.setIdEstudiante(estudiante.getId());
-        dto.setNombreEstudiante(estudiante.getNombre() + " " + estudiante.getApellido());
-        dto.setIdTema(tema.getId());
-        dto.setNombreTema(tema.getNombre());
-        dto.setNivelAplicado(nivel);
-        dto.setContextoUsado(contexto);
-        dto.setEjercicios(ejercicios);
+        dto.setEjercicios(convertirRespuesta(respuestaIa, dto.getIdTema(), dto.getNivelAplicado(), request.getCantidad()));
         return dto;
     }
 

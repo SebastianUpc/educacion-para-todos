@@ -28,4 +28,9 @@ public interface IProgresoRepository extends JpaRepository<Progreso, Long> {
     @Query("select p.estudiante.id, avg(p.porcentajeAvance) from Progreso p" +
             " where p.estudiante.id in :ids group by p.estudiante.id")
     List<Object[]> promedioAvancePorEstudiante(@Param("ids") Collection<Long> ids);
+
+    // Dashboard (grafico): avance promedio por tema. Fila: [nombreTema, promedio]
+    @Query("select p.tema.nombre, avg(p.porcentajeAvance) from Progreso p" +
+            " where p.estudiante.id in :ids group by p.tema.id, p.tema.nombre order by p.tema.nombre")
+    List<Object[]> promedioAvancePorTema(@Param("ids") Collection<Long> ids);
 }

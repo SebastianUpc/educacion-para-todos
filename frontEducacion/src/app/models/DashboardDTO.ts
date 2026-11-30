@@ -1,3 +1,4 @@
+﻿import { GraficoItemDTO } from './GraficoItemDTO';
 import { EstudianteRendimientoDTO } from './EstudianteRendimientoDTO';
 import { RendimientoTemaDTO } from './RendimientoTemaDTO';
 
@@ -15,4 +16,9 @@ export class DashboardDTO {
   notaMinimaAprobatoria: number = 11
   rendimientoPorTema: RendimientoTemaDTO[] = []
   estudiantesConDificultades: EstudianteRendimientoDTO[] = []
+  evaluacionesPorEstado: GraficoItemDTO[] = []
+  evaluacionesPorMes: GraficoItemDTO[] = []
+  estudiantesPorAula: GraficoItemDTO[] = []
+  progresoPorTema: GraficoItemDTO[] = []
+  evaluacionesPorEstudiante: GraficoItemDTO[] = []
 }
