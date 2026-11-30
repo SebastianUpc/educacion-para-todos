@@ -14,6 +14,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 // Tercera API externa: Wikipedia en espanol (resumen de cada tema).
@@ -53,8 +55,12 @@ public class WikipediaClient {
                 .build();
     }
 
-    // Busca el articulo del tema: primero por el nombre exacto y, si no existe,
-    // con el buscador de Wikipedia (por ejemplo "Fracciones" -> "Fracción").
+    private static final int CANDIDATOS = 3;
+
+    // Busca el articulo del tema: primero por el nombre exacto y, si no existe o
+    // es una pagina de desambiguacion, con el buscador de texto completo de
+    // Wikipedia (por ejemplo "El cuerpo humano" -> "Cuerpo humano"). Prueba los
+    // primeros resultados hasta encontrar uno con resumen.
     // Devuelve vacio si no hay articulo o si Wikipedia no responde.
     public Optional<Articulo> buscarResumen(String tema) {
         try {
@@ -62,8 +68,13 @@ public class WikipediaClient {
             if (directo.isPresent()) {
                 return directo;
             }
-            Optional<String> titulo = buscarTitulo(tema);
-            return titulo.isPresent() ? resumen(titulo.get()) : Optional.empty();
+            for (String titulo : buscarTitulos(tema)) {
+                Optional<Articulo> encontrado = resumen(titulo);
+                if (encontrado.isPresent()) {
+                    return encontrado;
+                }
+            }
+            return Optional.empty();
         } catch (RestClientException ex) {
             log.warn("No se pudo consultar Wikipedia para '{}': {}", tema, ex.getMessage());
             return Optional.empty();
@@ -86,23 +97,34 @@ public class WikipediaClient {
         return leerResumen(json);
     }
 
-    // GET /w/rest.php/v1/search/title?q=...&limit=1
-    private Optional<String> buscarTitulo(String tema) {
+    // GET /w/rest.php/v1/search/page?q=...&limit=3 (busqueda de texto completo)
+    private List<String> buscarTitulos(String tema) {
         String json = restClient.get()
-                .uri(uri -> uri.path("/w/rest.php/v1/search/title")
+                .uri(uri -> uri.path("/w/rest.php/v1/search/page")
                         .queryParam("q", tema)
-                        .queryParam("limit", 1)
+                        .queryParam("limit", CANDIDATOS)
                         .build())
                 .header("User-Agent", userAgent)
                 .header("Api-User-Agent", userAgent)
                 .retrieve()
                 .body(String.class);
+        return leerTitulos(json);
+    }
+
+    // Respuesta: {"pages":[{"title":"..."}, ...]}
+    List<String> leerTitulos(String json) {
+        List<String> titulos = new ArrayList<>();
         try {
-            String titulo = jsonMapper.readTree(json).path("pages").path(0).path("title").asString("");
-            return titulo.isBlank() ? Optional.empty() : Optional.of(titulo);
+            for (JsonNode pagina : jsonMapper.readTree(json).path("pages")) {
+                String titulo = pagina.path("title").asString("");
+                if (!titulo.isBlank()) {
+                    titulos.add(titulo);
+                }
+            }
         } catch (JacksonException ex) {
-            return Optional.empty();
+            // Sin resultados legibles: se devuelve la lista vacia
         }
+        return titulos;
     }
 
     // Respuesta: {"type":"standard","title":"...","extract":"...",
