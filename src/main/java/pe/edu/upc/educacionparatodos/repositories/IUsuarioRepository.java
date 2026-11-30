@@ -30,6 +30,9 @@ public interface IUsuarioRepository extends JpaRepository<Usuario, Long> {
     // Dashboard (DOCENTE): solo los estudiantes activos del aula del docente
     List<Usuario> findByAulaIdAndRolNombreIgnoreCaseAndEstado(Long aulaId, String nombreRol, String estado);
 
+    // Alcance del APODERADO: sus hijos (estudiantes que lo tienen como apoderado)
+    List<Usuario> findByApoderadoIdAndRolNombreIgnoreCaseAndEstado(Long apoderadoId, String nombreRol, String estado);
+
     // Query con JOIN: cuenta cuantos usuarios hay registrados en cada rol.
     // Se usa left join desde roles para que los roles sin usuarios tambien salgan, con cantidad 0.
     @Query(value = "select r.nombre_rol, count(u.id)\n" +

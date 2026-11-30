@@ -11,6 +11,7 @@ import pe.edu.upc.educacionparatodos.entities.Rol;
 import pe.edu.upc.educacionparatodos.entities.Usuario;
 import pe.edu.upc.educacionparatodos.exceptions.BusinessRuleException;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IAulaService;
+import pe.edu.upc.educacionparatodos.servicesinterfaces.IAlcanceAcademicoService;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IRolService;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IUsuarioService;
 
@@ -36,6 +37,7 @@ class UsuarioControllerTest {
     private IRolService rolService;
     private IAulaService aulaService;
     private PasswordEncoder passwordEncoder;
+    private IAlcanceAcademicoService alcance;
     private UsuarioController controller;
 
     @BeforeEach
@@ -44,9 +46,12 @@ class UsuarioControllerTest {
         rolService = mock(IRolService.class);
         aulaService = mock(IAulaService.class);
         passwordEncoder = mock(PasswordEncoder.class);
+        // Estas pruebas se ejecutan como ADMIN: ve a todos los usuarios
+        alcance = mock(IAlcanceAcademicoService.class);
+        when(alcance.esAdmin()).thenReturn(true);
 
         controller = new UsuarioController(
-                usuarioService, rolService, aulaService, new ModelMapper(), passwordEncoder);
+                usuarioService, rolService, aulaService, new ModelMapper(), passwordEncoder, alcance);
 
         // El controlador resuelve el rol contra su servicio antes de guardar.
         Rol rol = new Rol();

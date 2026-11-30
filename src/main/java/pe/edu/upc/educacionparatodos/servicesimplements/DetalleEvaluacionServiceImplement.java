@@ -36,4 +36,9 @@ public class DetalleEvaluacionServiceImplement implements IDetalleEvaluacionServ
     public void delete(Long id) {
         detalleEvaluacionRepository.deleteById(id);
     }
+
+    @Override
+    public boolean yaRespondido(Long evaluacionId, Long ejercicioId) {
+        return detalleEvaluacionRepository.existsByEvaluacionIdAndEjercicioId(evaluacionId, ejercicioId);
+    }
 }

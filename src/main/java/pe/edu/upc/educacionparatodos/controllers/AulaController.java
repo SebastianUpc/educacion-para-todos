@@ -39,7 +39,7 @@ public class AulaController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','APODERADO')")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE')")
     public ResponseEntity<List<AulaDTO>> listar() {
         List<AulaDTO> lista = aS.list()
                 .stream()
@@ -49,7 +49,7 @@ public class AulaController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','APODERADO')")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE')")
     public ResponseEntity<AulaDTO> buscarId(@PathVariable Long id) {
         Aula aula = aS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un aula con el id: " + id));

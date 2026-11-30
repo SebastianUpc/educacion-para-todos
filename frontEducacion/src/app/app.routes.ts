@@ -55,7 +55,7 @@ export const routes: Routes = [
     component: Colegiocomponent,
     // ESTUDIANTE no ve colegios
     canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN', 'DOCENTE', 'APODERADO'] },
+    data: { roles: ['ADMIN', 'DOCENTE'] },
     children: [
       { path: '', redirectTo: 'listar', pathMatch: 'full' },
       { path: 'listar', component: Colistcomponent },
@@ -68,7 +68,7 @@ export const routes: Routes = [
     component: Aulacomponent,
     // ESTUDIANTE no ve aulas
     canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN', 'DOCENTE', 'APODERADO'] },
+    data: { roles: ['ADMIN', 'DOCENTE'] },
     children: [
       { path: '', redirectTo: 'listar', pathMatch: 'full' },
       { path: 'listar', component: Aulistcomponent },

@@ -13,11 +13,13 @@ import pe.edu.upc.educacionparatodos.entities.Evaluacion;
 import pe.edu.upc.educacionparatodos.exceptions.BusinessRuleException;
 import pe.edu.upc.educacionparatodos.exceptions.ResourceNotFoundException;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IDetalleEvaluacionService;
+import pe.edu.upc.educacionparatodos.servicesinterfaces.IAlcanceAcademicoService;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IEjercicioService;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IEvaluacionService;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 
 // Antes devolvia una lista fija en memoria. Ahora cada respuesta se guarda en la
@@ -32,19 +34,30 @@ public class DetalleEvaluacionController {
     private final IDetalleEvaluacionService dS;
     private final IEvaluacionService evS;
     private final IEjercicioService ejS;
+    private final IAlcanceAcademicoService alcance;
 
     public DetalleEvaluacionController(IDetalleEvaluacionService dS, IEvaluacionService evS,
-                                       IEjercicioService ejS) {
+                                       IEjercicioService ejS, IAlcanceAcademicoService alcance) {
         this.dS = dS;
         this.evS = evS;
         this.ejS = ejS;
+        this.alcance = alcance;
+    }
+
+    private Long idEstudiante(Evaluacion evaluacion) {
+        return evaluacion != null && evaluacion.getEstudiante() != null
+                ? evaluacion.getEstudiante().getId() : null;
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','ESTUDIANTE','APODERADO')")
     public ResponseEntity<List<DetalleEvaluacionDTO>> listar() {
+        // Alcance por rol: cada perfil ve solo las respuestas de sus estudiantes
+        boolean admin = alcance.esAdmin();
+        Set<Long> visibles = admin ? Set.of() : alcance.idsEstudiantesVisibles();
         List<DetalleEvaluacionDTO> lista = dS.list()
                 .stream()
+                .filter(d -> admin || visibles.contains(idEstudiante(d.getEvaluacion())))
                 .map(this::convertirADTO)
                 .toList();
         return ResponseEntity.ok(lista);
@@ -56,6 +69,7 @@ public class DetalleEvaluacionController {
         DetalleEvaluacion detalle = dS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe un detalle de evaluación con el id: " + id));
+        alcance.validarPuedeVerEstudiante(idEstudiante(detalle.getEvaluacion()));
         return ResponseEntity.ok(convertirADTO(detalle));
     }
 
@@ -69,8 +83,16 @@ public class DetalleEvaluacionController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe una evaluación con el id: " + dto.getIdEvaluacion()));
 
+        // Un ESTUDIANTE solo responde sus propias evaluaciones; un DOCENTE, las de su aula
+        alcance.validarPuedeVerEstudiante(idEstudiante(evaluacion));
+
         if (ESTADO_FINALIZADA.equals(evaluacion.getEstado())) {
             throw new BusinessRuleException("La evaluación ya está finalizada y no admite más respuestas");
+        }
+
+        // Cada ejercicio se responde una sola vez: evita probar alternativas hasta acertar
+        if (dS.yaRespondido(evaluacion.getId(), dto.getIdEjercicio())) {
+            throw new BusinessRuleException("Este ejercicio ya fue respondido en la evaluación");
         }
 
         Ejercicio ejercicio = ejS.findById(dto.getIdEjercicio());

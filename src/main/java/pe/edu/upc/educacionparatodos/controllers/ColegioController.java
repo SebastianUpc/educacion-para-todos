@@ -35,7 +35,7 @@ public class ColegioController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','APODERADO')")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE')")
     public ResponseEntity<List<ColegioDTO>> listar() {
         List<ColegioDTO> lista = cS.list()
                 .stream()
@@ -45,7 +45,7 @@ public class ColegioController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','APODERADO')")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE')")
     public ResponseEntity<ColegioDTO> buscarId(@PathVariable Long id) {
         Colegio colegio = cS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un colegio con el id: " + id));

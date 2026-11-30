@@ -14,11 +14,13 @@ import pe.edu.upc.educacionparatodos.entities.Usuario;
 import pe.edu.upc.educacionparatodos.exceptions.BusinessRuleException;
 import pe.edu.upc.educacionparatodos.exceptions.ResourceNotFoundException;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IEvaluacionService;
+import pe.edu.upc.educacionparatodos.servicesinterfaces.IAlcanceAcademicoService;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IUsuarioService;
 
 import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/evaluaciones")
@@ -31,17 +33,36 @@ public class EvaluacionController {
     private final IEvaluacionService eS;
     private final IUsuarioService uS;
     private final ModelMapper modelMapper;
+    private final IAlcanceAcademicoService alcance;
 
-    public EvaluacionController(IEvaluacionService eS, IUsuarioService uS, ModelMapper modelMapper) {
+    public EvaluacionController(IEvaluacionService eS, IUsuarioService uS, ModelMapper modelMapper,
+                                IAlcanceAcademicoService alcance) {
         this.eS = eS;
         this.uS = uS;
         this.modelMapper = modelMapper;
+        this.alcance = alcance;
+    }
+
+    // Alcance por rol: ADMIN ve todo, DOCENTE su aula, ESTUDIANTE lo suyo y
+    // APODERADO lo de sus hijos (ver IAlcanceAcademicoService)
+    private List<Evaluacion> soloVisibles(List<Evaluacion> evaluaciones) {
+        if (alcance.esAdmin()) {
+            return evaluaciones;
+        }
+        Set<Long> visibles = alcance.idsEstudiantesVisibles();
+        return evaluaciones.stream()
+                .filter(e -> e.getEstudiante() != null && visibles.contains(e.getEstudiante().getId()))
+                .toList();
+    }
+
+    private Long idEstudiante(Evaluacion evaluacion) {
+        return evaluacion.getEstudiante() != null ? evaluacion.getEstudiante().getId() : null;
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','ESTUDIANTE','APODERADO')")
     public ResponseEntity<List<EvaluacionDTO>> listar() {
-        List<EvaluacionDTO> lista = eS.list()
+        List<EvaluacionDTO> lista = soloVisibles(eS.list())
                 .stream()
                 .map(this::convertirADTO)
                 .toList();
@@ -56,6 +77,7 @@ public class EvaluacionController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe una evaluación con el id: " + id
                 ));
+        alcance.validarPuedeVerEstudiante(idEstudiante(evaluacion));
 
         return ResponseEntity.ok(convertirADTO(evaluacion));
     }
@@ -63,6 +85,8 @@ public class EvaluacionController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','DOCENTE')")
     public ResponseEntity<EvaluacionDTO> registrar(@Valid @RequestBody EvaluacionDTO dto) {
+        // Un DOCENTE solo registra evaluaciones para los estudiantes de su aula
+        alcance.validarPuedeVerEstudiante(dto.getIdEstudiante());
         Usuario estudiante = uS.listId(dto.getIdEstudiante())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe un estudiante con el id: " + dto.getIdEstudiante()
@@ -91,6 +115,8 @@ public class EvaluacionController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe una evaluación con el id: " + dto.getId()
                 ));
+        alcance.validarPuedeVerEstudiante(idEstudiante(evaluacion));
+        alcance.validarPuedeVerEstudiante(dto.getIdEstudiante());
 
         if (ESTADO_FINALIZADA.equals(evaluacion.getEstado())) {
             throw new BusinessRuleException(
@@ -122,6 +148,7 @@ public class EvaluacionController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe una evaluación con el id: " + id
                 ));
+        alcance.validarPuedeVerEstudiante(idEstudiante(evaluacion));
 
         eS.delete(evaluacion.getId());
 
@@ -132,7 +159,7 @@ public class EvaluacionController {
     @GetMapping("/estados")
     @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','ESTUDIANTE','APODERADO')")
     public ResponseEntity<List<EvaluacionDTO>> buscarPorEstado(@RequestParam String estado) {
-        List<EvaluacionDTO> lista = eS.listarPorEstado(estado)
+        List<EvaluacionDTO> lista = soloVisibles(eS.listarPorEstado(estado))
                 .stream()
                 .map(this::convertirADTO)
                 .toList();
@@ -144,6 +171,7 @@ public class EvaluacionController {
     @GetMapping("/estudiante/{idEstudiante}")
     @PreAuthorize("hasAnyRole('ADMIN','DOCENTE','ESTUDIANTE','APODERADO')")
     public ResponseEntity<List<EvaluacionDTO>> listarPorEstudiante(@PathVariable Long idEstudiante) {
+        alcance.validarPuedeVerEstudiante(idEstudiante);
         uS.listId(idEstudiante)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe un estudiante con el id: " + idEstudiante

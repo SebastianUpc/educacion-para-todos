@@ -19,6 +19,9 @@ public interface IDetalleEvaluacionRepository extends JpaRepository<DetalleEvalu
 
     boolean existsByEvaluacionId(Long evaluacionId);
 
+    // Un ejercicio se responde una sola vez por evaluacion
+    boolean existsByEvaluacionIdAndEjercicioId(Long evaluacionId, Long ejercicioId);
+
     // Dashboard: respuestas totales y correctas de cada estudiante.
     // Fila: [idEstudiante, total, correctas]
     @Query("select d.evaluacion.estudiante.id, count(d), " +
