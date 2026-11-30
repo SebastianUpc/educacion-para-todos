@@ -42,7 +42,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .accountLocked(false)
                 .accountExpired(false)
                 .credentialsExpired(false)
-                .disabled(false)
+                // Un usuario dado de baja (baja logica: estado INACTIVO) no puede iniciar sesion
+                .disabled("INACTIVO".equalsIgnoreCase(usuario.getEstado()))
                 .build();
     }
 }

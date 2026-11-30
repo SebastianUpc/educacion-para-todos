@@ -5,6 +5,8 @@ import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.edu.upc.educacionparatodos.dtos.EjercicioDTO;
@@ -12,6 +14,11 @@ import pe.edu.upc.educacionparatodos.dtos.EjercicioInsertDTO;
 import pe.edu.upc.educacionparatodos.entities.Ejercicio;
 import pe.edu.upc.educacionparatodos.entities.Tema;
 import pe.edu.upc.educacionparatodos.servicesinterfaces.IEjercicioService;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.URI;
 import java.util.List;
@@ -89,6 +96,36 @@ public class EjercicioController {
         EjercicioDTO dto = modelMapper.map(ejercicio, EjercicioDTO.class);
         dto.setIdTema(ejercicio.getTema() != null ? ejercicio.getTema().getId() : null);
         dto.setNombreTema(ejercicio.getTema() != null ? ejercicio.getTema().getNombre() : null);
+        if (!gestionaEjercicios()) {
+            dto.setContenidoJson(sinExplicacion(dto.getContenidoJson()));
+        }
         return dto;
+    }
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    // Solo ADMIN y DOCENTE ven la explicacion de la respuesta
+    private boolean gestionaEjercicios() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_DOCENTE".equals(a.getAuthority()));
+    }
+
+    // La explicacion de los ejercicios generados con IA revela la respuesta
+    // (por ejemplo "38 - 15 = 23"), asi que a estudiantes y apoderados se les quita.
+    static String sinExplicacion(String contenidoJson) {
+        if (contenidoJson == null || contenidoJson.isBlank()) {
+            return contenidoJson;
+        }
+        try {
+            JsonNode nodo = JSON.readTree(contenidoJson);
+            if (nodo instanceof ObjectNode objeto && objeto.has("explicacion")) {
+                objeto.remove("explicacion");
+                return JSON.writeValueAsString(objeto);
+            }
+            return contenidoJson;
+        } catch (JacksonException ex) {
+            return contenidoJson;
+        }
     }
 }
