@@ -129,10 +129,18 @@ public class EvaluacionController {
                         "No existe un estudiante con el id: " + dto.getIdEstudiante()
                 ));
 
-        evaluacion.setEstudiante(estudiante);
-        evaluacion.setEstado(dto.getEstado());
+        // Si no se envia el estado se conserva; si se envia, solo se aceptan los dos validos
+        String nuevoEstado = dto.getEstado() == null || dto.getEstado().isBlank()
+                ? evaluacion.getEstado()
+                : dto.getEstado().trim().toUpperCase();
+        if (!ESTADO_EN_CURSO.equals(nuevoEstado) && !ESTADO_FINALIZADA.equals(nuevoEstado)) {
+            throw new BusinessRuleException("El estado debe ser EN_CURSO o FINALIZADA");
+        }
 
-        if (ESTADO_FINALIZADA.equals(dto.getEstado())) {
+        evaluacion.setEstudiante(estudiante);
+        evaluacion.setEstado(nuevoEstado);
+
+        if (ESTADO_FINALIZADA.equals(nuevoEstado)) {
             evaluacion.setFechaFin(LocalDateTime.now());
         }
 
