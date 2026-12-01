@@ -23,6 +23,10 @@ export class Uslistcomponent implements OnInit {
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator) {
     if (paginator) {
       this.dataSource.paginator = paginator;
+      // La tabla ya se dibujo con todas las filas antes de que llegara el
+      // paginador, asi que hace falta otra deteccion de cambios para que las
+      // recorte. Sin esto se ven todas aunque el paginador diga "1 - 5 de 12".
+      queueMicrotask(() => this.cdr.detectChanges());
     }
   }
   mensaje: string = '';
@@ -68,7 +72,7 @@ export class Uslistcomponent implements OnInit {
       },
       error: (err) => {
         console.log(err);
-        this.mensaje = 'No se pudo cargar la lista. Revise que haya iniciado sesion.';
+        this.mensaje = 'No se pudo cargar la lista. El aviso de abajo indica el motivo.';
         this.cdr.detectChanges();
       },
     });

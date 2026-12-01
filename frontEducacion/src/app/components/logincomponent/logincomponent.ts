@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -55,10 +56,27 @@ export class Logincomponent {
         this.router.navigateByUrl(destino);
       },
       error: (err) => {
-        console.log(err);
-        this.mensaje = 'Correo o contrasena incorrectos.';
+        this.mensaje = this.mensajeDeError(err);
         this.cdr.detectChanges();
       },
     });
+  }
+
+  // Distingue entre que las credenciales esten mal y que el servidor no
+  // responda. Antes cualquier fallo decia "correo o contrasena incorrectos",
+  // lo que confundia cuando el backend simplemente estaba apagado.
+  private mensajeDeError(err: HttpErrorResponse): string {
+    switch (err.status) {
+      case 0:
+        return 'No se pudo conectar con el servidor. Verifique que este encendido.';
+      case 401:
+        return 'Correo o contrasena incorrectos.';
+      case 403:
+        return 'Su cuenta esta inactiva. Comuniquese con el administrador.';
+      case 400:
+        return 'Ingrese su correo y su contrasena.';
+      default:
+        return 'No se pudo iniciar sesion. Intente nuevamente.';
+    }
   }
 }

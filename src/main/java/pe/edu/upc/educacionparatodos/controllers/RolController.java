@@ -34,8 +34,10 @@ public class RolController {
 
     // DOCENTE tambien necesita el listado: alimenta el desplegable de rol al
     // registrar y actualizar usuarios, operaciones que su perfil si puede hacer.
+    // Solo ADMIN: las unicas pantallas que consumen el listado de roles son la
+    // gestion de roles y el formulario de usuarios, y ambas son de ADMIN.
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','DOCENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<RolDTO>> listar() {
         List<RolDTO> lista = rS.list()
                 .stream()

@@ -84,6 +84,10 @@ public class TipAcademicoServiceImplement implements ITipAcademicoService {
             } catch (IaServiceException ex) {
                 log.warn("No se pudieron obtener tips de Groq: {}", ex.getMessage());
             }
+        } else {
+            // Antes esto pasaba en silencio y era imposible distinguir "la clave
+            // no esta puesta" de "Groq fallo": las dos terminaban en el respaldo.
+            log.warn("Groq no esta configurado (GROQ_API_KEY vacia): se muestran los tips de respaldo");
         }
         // Si ya habia tips de Groq se siguen mostrando; si no, los de respaldo
         if (tips == null) {

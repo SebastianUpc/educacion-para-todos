@@ -9,6 +9,31 @@ body {
   background-color: #f5f7fa;
 }
 
+/* Aviso de error de la API: lo muestra errorInterceptor con MatSnackBar.
+   Se pinta en rojo para que se distinga de un mensaje informativo.
+   Se fijan las variables de tema y ademas el color directo sobre la superficie,
+   porque el nombre de la variable cambia entre versiones de Angular Material. */
+.aviso-error {
+  --mdc-snackbar-container-color: #b3261e;
+  --mat-snack-bar-container-color: #b3261e;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+  --mat-snack-bar-supporting-text-color: #ffffff;
+  --mat-snack-bar-button-color: #ffffff;
+}
+
+.aviso-error .mdc-snackbar__surface {
+  background-color: #b3261e !important;
+}
+
+.aviso-error .mdc-snackbar__label {
+  color: #ffffff !important;
+}
+
+.aviso-error .mat-mdc-snack-bar-action {
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
 /* Paginador de las tablas: continua la tarjeta blanca de la tabla */
 mat-paginator.mat-mdc-paginator {
   background-color: #ffffff;

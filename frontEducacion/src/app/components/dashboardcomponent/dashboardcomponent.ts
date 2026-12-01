@@ -47,6 +47,10 @@ export class Dashboardcomponent implements OnInit {
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator) {
     if (paginator) {
       this.estudiantes.paginator = paginator;
+      // La tabla ya se dibujo con todas las filas antes de que llegara el
+      // paginador, asi que hace falta otra deteccion de cambios para que las
+      // recorte. Sin esto se ven todas aunque el paginador diga "1 - 5 de 12".
+      queueMicrotask(() => this.cdr.detectChanges());
     }
   }
 
